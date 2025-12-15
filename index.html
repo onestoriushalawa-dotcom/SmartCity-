@@ -1,0 +1,3009 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Advanced Smart City Command Center</title>
+    <script src="https://cdn.babylonjs.com/babylon.js"></script>
+    <script src="/_sdk/element_sdk.js"></script>
+    <style>
+      body {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+          sans-serif;
+        overflow: hidden;
+        height: 100%;
+        width: 100%;
+      }
+
+      html,
+      body {
+        height: 100%;
+        width: 100%;
+      }
+
+      .main-wrapper {
+        height: 100%;
+        width: 100%;
+        position: relative;
+        background: radial-gradient(
+          ellipse at center,
+          #0f1729 0%,
+          #000000 100%
+        );
+      }
+
+      #renderCanvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+      }
+
+      /* Advanced HUD Overlay */
+      .hud-overlay {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        pointer-events: none;
+        z-index: 100;
+      }
+
+      /* Holographic Grid Lines */
+      .grid-line-horizontal,
+      .grid-line-vertical {
+        position: absolute;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(99, 102, 241, 0.3),
+          transparent
+        );
+        pointer-events: none;
+        animation: scanline 3s linear infinite;
+      }
+
+      .grid-line-horizontal {
+        width: 100%;
+        height: 2px;
+        left: 0;
+      }
+
+      .grid-line-vertical {
+        width: 2px;
+        height: 100%;
+        top: 0;
+      }
+
+      @keyframes scanline {
+        0% {
+          opacity: 0.1;
+        }
+        50% {
+          opacity: 0.4;
+        }
+        100% {
+          opacity: 0.1;
+        }
+      }
+
+      /* Corner Brackets */
+      .corner-bracket {
+        position: absolute;
+        width: 30px;
+        height: 30px;
+        border: 2px solid rgba(99, 102, 241, 0.6);
+        pointer-events: none;
+        animation: bracketPulse 2s ease-in-out infinite;
+      }
+
+      @keyframes bracketPulse {
+        0%,
+        100% {
+          opacity: 0.6;
+        }
+        50% {
+          opacity: 1;
+        }
+      }
+
+      .corner-tl {
+        top: 10px;
+        left: 10px;
+        border-right: none;
+        border-bottom: none;
+      }
+      .corner-tr {
+        top: 10px;
+        right: 10px;
+        border-left: none;
+        border-bottom: none;
+      }
+      .corner-bl {
+        bottom: 10px;
+        left: 10px;
+        border-right: none;
+        border-top: none;
+      }
+      .corner-br {
+        bottom: 10px;
+        right: 10px;
+        border-left: none;
+        border-top: none;
+      }
+
+      @media (min-width: 768px) {
+        .corner-bracket {
+          width: 45px;
+          height: 45px;
+          border-width: 2.5px;
+        }
+
+        .corner-tl {
+          top: 15px;
+          left: 15px;
+        }
+        .corner-tr {
+          top: 15px;
+          right: 15px;
+        }
+        .corner-bl {
+          bottom: 15px;
+          left: 15px;
+        }
+        .corner-br {
+          bottom: 15px;
+          right: 15px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .corner-bracket {
+          width: 60px;
+          height: 60px;
+          border-width: 3px;
+        }
+
+        .corner-tl {
+          top: 20px;
+          left: 20px;
+        }
+        .corner-tr {
+          top: 20px;
+          right: 20px;
+        }
+        .corner-bl {
+          bottom: 20px;
+          left: 20px;
+        }
+        .corner-br {
+          bottom: 20px;
+          right: 20px;
+        }
+      }
+
+      /* Main Header */
+      .main-header {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 12px 16px;
+        background: linear-gradient(
+          180deg,
+          rgba(10, 14, 39, 0.95) 0%,
+          transparent 100%
+        );
+        backdrop-filter: blur(20px);
+        border-bottom: 2px solid rgba(99, 102, 241, 0.3);
+        pointer-events: none;
+        z-index: 10;
+      }
+
+      .header-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex: 1;
+        min-width: 200px;
+      }
+
+      .logo-container {
+        width: 40px;
+        height: 40px;
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        box-shadow: 0 0 20px rgba(99, 102, 241, 0.6);
+        animation: logoFloat 3s ease-in-out infinite;
+        flex-shrink: 0;
+      }
+
+      @keyframes logoFloat {
+        0%,
+        100% {
+          transform: translateY(0px);
+        }
+        50% {
+          transform: translateY(-5px);
+        }
+      }
+
+      .title-section {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        overflow: hidden;
+      }
+
+      .main-title {
+        font-size: 16px;
+        font-weight: 800;
+        color: #ffffff;
+        margin: 0;
+        text-shadow: 0 0 20px rgba(99, 102, 241, 0.8);
+        letter-spacing: 0.5px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .subtitle {
+        font-size: 11px;
+        color: #a5b4fc;
+        margin: 0;
+        opacity: 0.9;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .header-right {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+
+      @media (min-width: 768px) {
+        .main-header {
+          padding: 20px 32px;
+        }
+
+        .header-left {
+          gap: 20px;
+        }
+
+        .logo-container {
+          width: 50px;
+          height: 50px;
+          font-size: 26px;
+        }
+
+        .main-title {
+          font-size: 22px;
+        }
+
+        .subtitle {
+          font-size: 13px;
+        }
+
+        .header-right {
+          gap: 12px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .main-header {
+          padding: 24px 40px;
+        }
+
+        .header-left {
+          gap: 24px;
+        }
+
+        .logo-container {
+          width: 60px;
+          height: 60px;
+          font-size: 32px;
+        }
+
+        .main-title {
+          font-size: 28px;
+        }
+
+        .subtitle {
+          font-size: 14px;
+        }
+
+        .header-right {
+          gap: 16px;
+        }
+      }
+
+      .status-chip {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        background: rgba(16, 185, 129, 0.2);
+        border: 1px solid rgba(16, 185, 129, 0.5);
+        border-radius: 16px;
+        font-size: 10px;
+        font-weight: 600;
+        color: #6ee7b7;
+        animation: statusBlink 2s infinite;
+        white-space: nowrap;
+      }
+
+      @keyframes statusBlink {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.7;
+        }
+      }
+
+      .status-dot {
+        width: 6px;
+        height: 6px;
+        background: #10b981;
+        border-radius: 50%;
+        box-shadow: 0 0 10px #10b981;
+        animation: pulse 2s infinite;
+      }
+
+      .timestamp {
+        font-size: 11px;
+        color: #64748b;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+      }
+
+      @media (min-width: 768px) {
+        .status-chip {
+          padding: 8px 14px;
+          font-size: 12px;
+          gap: 7px;
+        }
+
+        .status-dot {
+          width: 7px;
+          height: 7px;
+        }
+
+        .timestamp {
+          font-size: 13px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .status-chip {
+          padding: 8px 16px;
+          font-size: 13px;
+          gap: 8px;
+        }
+
+        .status-dot {
+          width: 8px;
+          height: 8px;
+        }
+
+        .timestamp {
+          font-size: 14px;
+        }
+      }
+
+      /* Advanced Control Panel */
+      .control-panel {
+        position: absolute;
+        top: 80px;
+        left: 8px;
+        width: calc(100% - 16px);
+        max-width: 340px;
+        max-height: calc(100% - 90px);
+        background: rgba(10, 14, 39, 0.92);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(99, 102, 241, 0.4);
+        border-radius: 16px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        overflow-y: auto;
+        pointer-events: auto;
+      }
+
+      @media (min-width: 768px) {
+        .control-panel {
+          top: 100px;
+          left: 16px;
+          width: 320px;
+          max-height: calc(100% - 120px);
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .control-panel {
+          top: 120px;
+          left: 24px;
+          width: 340px;
+          max-height: calc(100% - 140px);
+        }
+      }
+
+      .panel-header {
+        padding: 20px;
+        border-bottom: 1px solid rgba(99, 102, 241, 0.2);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .panel-title {
+        font-size: 16px;
+        font-weight: 700;
+        color: #f0f4ff;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .panel-icon {
+        font-size: 20px;
+        filter: drop-shadow(0 0 8px rgba(99, 102, 241, 0.8));
+      }
+
+      .panel-body {
+        padding: 20px;
+      }
+
+      .control-section {
+        margin-bottom: 24px;
+      }
+
+      .section-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: #a5b4fc;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin: 0 0 12px 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .button-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+      }
+
+      .control-button {
+        padding: 12px 16px;
+        background: linear-gradient(
+          135deg,
+          rgba(99, 102, 241, 0.2),
+          rgba(139, 92, 246, 0.2)
+        );
+        border: 1px solid rgba(99, 102, 241, 0.4);
+        border-radius: 10px;
+        color: #c7d2fe;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        justify-content: center;
+      }
+
+      .control-button:hover {
+        background: linear-gradient(
+          135deg,
+          rgba(99, 102, 241, 0.4),
+          rgba(139, 92, 246, 0.4)
+        );
+        border-color: rgba(99, 102, 241, 0.8);
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(99, 102, 241, 0.4);
+      }
+
+      .control-button.active {
+        background: linear-gradient(135deg, #6366f1, #8b5cf6);
+        border-color: #6366f1;
+        color: #ffffff;
+        box-shadow: 0 4px 16px rgba(99, 102, 241, 0.6);
+      }
+
+      .control-button.danger {
+        background: linear-gradient(
+          135deg,
+          rgba(239, 68, 68, 0.2),
+          rgba(220, 38, 38, 0.2)
+        );
+        border-color: rgba(239, 68, 68, 0.4);
+        color: #fca5a5;
+      }
+
+      .control-button.danger:hover {
+        background: linear-gradient(
+          135deg,
+          rgba(239, 68, 68, 0.4),
+          rgba(220, 38, 38, 0.4)
+        );
+      }
+
+      /* AI Recommendation Cards */
+      .ai-recommendations {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .rec-card {
+        background: linear-gradient(
+          135deg,
+          rgba(51, 65, 85, 0.6),
+          rgba(30, 41, 59, 0.6)
+        );
+        border-left: 4px solid #8b5cf6;
+        border-radius: 10px;
+        padding: 14px;
+        transition: all 0.3s ease;
+      }
+
+      .rec-card:hover {
+        background: linear-gradient(
+          135deg,
+          rgba(51, 65, 85, 0.9),
+          rgba(30, 41, 59, 0.9)
+        );
+        transform: translateX(6px);
+        box-shadow: 0 8px 24px rgba(139, 92, 246, 0.3);
+      }
+
+      .rec-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 8px;
+        gap: 8px;
+      }
+
+      .rec-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #e2e8f0;
+        line-height: 1.3;
+      }
+
+      .priority-tag {
+        padding: 4px 10px;
+        border-radius: 12px;
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+
+      .priority-critical {
+        background: rgba(239, 68, 68, 0.3);
+        color: #fca5a5;
+        border: 1px solid rgba(239, 68, 68, 0.5);
+      }
+
+      .priority-high {
+        background: rgba(251, 191, 36, 0.3);
+        color: #fcd34d;
+        border: 1px solid rgba(251, 191, 36, 0.5);
+      }
+
+      .priority-medium {
+        background: rgba(59, 130, 246, 0.3);
+        color: #93c5fd;
+        border: 1px solid rgba(59, 130, 246, 0.5);
+      }
+
+      .priority-low {
+        background: rgba(34, 197, 94, 0.3);
+        color: #86efac;
+        border: 1px solid rgba(34, 197, 94, 0.5);
+      }
+
+      .rec-description {
+        font-size: 12px;
+        color: #94a3b8;
+        line-height: 1.5;
+        margin-bottom: 10px;
+      }
+
+      .rec-actions {
+        display: flex;
+        gap: 8px;
+      }
+
+      .rec-button {
+        flex: 1;
+        padding: 8px 12px;
+        border: none;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .rec-button.execute {
+        background: linear-gradient(135deg, #10b981, #059669);
+        color: white;
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+      }
+
+      .rec-button.execute:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(16, 185, 129, 0.5);
+      }
+
+      .rec-button.postpone {
+        background: rgba(51, 65, 85, 0.8);
+        color: #cbd5e1;
+        border: 1px solid rgba(99, 102, 241, 0.3);
+      }
+
+      .rec-button.postpone:hover {
+        background: rgba(51, 65, 85, 1);
+        border-color: rgba(99, 102, 241, 0.5);
+      }
+
+      /* Advanced Stats Dashboard */
+      .stats-dashboard {
+        position: absolute;
+        top: 80px;
+        right: 8px;
+        width: calc(100% - 16px);
+        max-width: 300px;
+        max-height: calc(100% - 90px);
+        pointer-events: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        overflow-y: auto;
+        display: none;
+      }
+
+      @media (min-width: 768px) {
+        .stats-dashboard {
+          display: flex;
+          top: 100px;
+          right: 16px;
+          width: 280px;
+          max-height: calc(100% - 120px);
+          gap: 14px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .stats-dashboard {
+          top: 120px;
+          right: 24px;
+          width: 300px;
+          max-height: calc(100% - 140px);
+          gap: 16px;
+        }
+      }
+
+      .stat-card {
+        background: rgba(10, 14, 39, 0.92);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(99, 102, 241, 0.4);
+        border-radius: 16px;
+        padding: 18px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+      }
+
+      .stat-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(99, 102, 241, 0.8),
+          transparent
+        );
+        animation: shimmer 3s linear infinite;
+      }
+
+      @keyframes shimmer {
+        0% {
+          transform: translateX(-100%);
+        }
+        100% {
+          transform: translateX(100%);
+        }
+      }
+
+      .stat-card:hover {
+        transform: translateX(-4px);
+        border-color: rgba(99, 102, 241, 0.8);
+        box-shadow: 0 12px 48px rgba(99, 102, 241, 0.3);
+      }
+
+      .stat-header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 14px;
+      }
+
+      .stat-icon-large {
+        font-size: 32px;
+        filter: drop-shadow(0 0 10px rgba(99, 102, 241, 0.6));
+      }
+
+      .stat-info {
+        flex: 1;
+      }
+
+      .stat-label {
+        font-size: 11px;
+        color: #a5b4fc;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin: 0 0 4px 0;
+        font-weight: 600;
+      }
+
+      .stat-value-large {
+        font-size: 24px;
+        font-weight: 800;
+        color: #f0f4ff;
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stat-trend {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        margin-top: 8px;
+      }
+
+      .trend-positive {
+        color: #4ade80;
+      }
+
+      .trend-negative {
+        color: #f87171;
+      }
+
+      .trend-neutral {
+        color: #60a5fa;
+      }
+
+      .stat-chart {
+        height: 60px;
+        margin-top: 12px;
+        display: flex;
+        align-items: flex-end;
+        gap: 4px;
+      }
+
+      .chart-bar {
+        flex: 1;
+        background: linear-gradient(
+          to top,
+          rgba(99, 102, 241, 0.4),
+          rgba(139, 92, 246, 0.8)
+        );
+        border-radius: 4px 4px 0 0;
+        transition: all 0.5s ease;
+        box-shadow: 0 0 10px rgba(99, 102, 241, 0.4);
+      }
+
+      .chart-bar:hover {
+        background: linear-gradient(
+          to top,
+          rgba(99, 102, 241, 0.6),
+          rgba(139, 92, 246, 1)
+        );
+        transform: scaleY(1.05);
+      }
+
+      /* Mini Map */
+      .mini-map {
+        position: absolute;
+        bottom: 24px;
+        right: 24px;
+        width: 200px;
+        height: 200px;
+        background: rgba(10, 14, 39, 0.92);
+        backdrop-filter: blur(20px);
+        border: 2px solid rgba(99, 102, 241, 0.4);
+        border-radius: 12px;
+        pointer-events: auto;
+        overflow: hidden;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+      }
+
+      .mini-map-title {
+        padding: 10px;
+        background: rgba(99, 102, 241, 0.2);
+        border-bottom: 1px solid rgba(99, 102, 241, 0.4);
+        font-size: 11px;
+        font-weight: 700;
+        color: #c7d2fe;
+        text-align: center;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .mini-map-content {
+        padding: 12px;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+
+      .map-zone {
+        aspect-ratio: 1;
+        background: rgba(99, 102, 241, 0.2);
+        border: 1px solid rgba(99, 102, 241, 0.4);
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        position: relative;
+      }
+
+      .map-zone:hover {
+        background: rgba(99, 102, 241, 0.4);
+        transform: scale(1.1);
+        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.5);
+      }
+
+      .map-zone.active {
+        background: linear-gradient(135deg, #10b981, #059669);
+        border-color: #10b981;
+        animation: zonePulse 2s infinite;
+      }
+
+      @keyframes zonePulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+        }
+        50% {
+          box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+        }
+      }
+
+      .map-zone.alert {
+        background: rgba(239, 68, 68, 0.3);
+        border-color: #ef4444;
+        animation: zoneAlert 1s infinite;
+      }
+
+      @keyframes zoneAlert {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      /* Emergency Alert Banner */
+      .emergency-alert {
+        position: absolute;
+        top: 70px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 12px 20px;
+        background: linear-gradient(
+          135deg,
+          rgba(239, 68, 68, 0.95),
+          rgba(220, 38, 38, 0.95)
+        );
+        backdrop-filter: blur(20px);
+        border: 2px solid #ef4444;
+        border-radius: 10px;
+        box-shadow: 0 10px 40px rgba(239, 68, 68, 0.5);
+        pointer-events: none;
+        z-index: 1000;
+        animation: alertSlide 0.5s ease, alertPulse 2s infinite;
+        display: none;
+        max-width: 90%;
+      }
+
+      .emergency-alert.active {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      @media (min-width: 768px) {
+        .emergency-alert {
+          top: 90px;
+          padding: 14px 28px;
+          gap: 10px;
+          max-width: 85%;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .emergency-alert {
+          top: 100px;
+          padding: 16px 32px;
+          gap: 12px;
+          max-width: 80%;
+        }
+      }
+
+      @keyframes alertSlide {
+        from {
+          transform: translate(-50%, -100px);
+          opacity: 0;
+        }
+        to {
+          transform: translate(-50%, 0);
+          opacity: 1;
+        }
+      }
+
+      @keyframes alertPulse {
+        0%,
+        100% {
+          box-shadow: 0 10px 40px rgba(239, 68, 68, 0.5);
+        }
+        50% {
+          box-shadow: 0 10px 60px rgba(239, 68, 68, 0.8);
+        }
+      }
+
+      .alert-icon-large {
+        font-size: 20px;
+        animation: shake 0.5s infinite;
+        flex-shrink: 0;
+      }
+
+      @keyframes shake {
+        0%,
+        100% {
+          transform: translateX(0);
+        }
+        25% {
+          transform: translateX(-4px);
+        }
+        75% {
+          transform: translateX(4px);
+        }
+      }
+
+      .alert-text {
+        font-size: 12px;
+        font-weight: 700;
+        color: #ffffff;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+        line-height: 1.3;
+      }
+
+      @media (min-width: 768px) {
+        .alert-icon-large {
+          font-size: 24px;
+        }
+
+        .alert-text {
+          font-size: 14px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .alert-icon-large {
+          font-size: 28px;
+        }
+
+        .alert-text {
+          font-size: 16px;
+        }
+      }
+
+      /* Notification System */
+      .notification-toast {
+        position: fixed;
+        top: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 14px 24px;
+        background: rgba(10, 14, 39, 0.95);
+        backdrop-filter: blur(20px);
+        border: 1px solid rgba(99, 102, 241, 0.6);
+        border-radius: 10px;
+        color: #f0f4ff;
+        font-weight: 600;
+        font-size: 14px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        z-index: 2000;
+        pointer-events: none;
+        animation: toastSlideDown 0.4s ease;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      @keyframes toastSlideDown {
+        from {
+          transform: translate(-50%, -100px);
+          opacity: 0;
+        }
+        to {
+          transform: translate(-50%, 0);
+          opacity: 1;
+        }
+      }
+
+      .toast-icon {
+        font-size: 20px;
+      }
+
+      /* Loading Indicator */
+      .loading-indicator {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+        pointer-events: none;
+        z-index: 1000;
+      }
+
+      .loading-spinner {
+        width: 60px;
+        height: 60px;
+        border: 4px solid rgba(99, 102, 241, 0.2);
+        border-top-color: #6366f1;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .loading-text {
+        font-size: 16px;
+        font-weight: 600;
+        color: #a5b4fc;
+      }
+
+      /* Scrollbar Styling */
+      .control-panel::-webkit-scrollbar,
+      .stats-dashboard::-webkit-scrollbar {
+        width: 6px;
+      }
+
+      .control-panel::-webkit-scrollbar-track,
+      .stats-dashboard::-webkit-scrollbar-track {
+        background: rgba(30, 41, 59, 0.3);
+        border-radius: 3px;
+      }
+
+      .control-panel::-webkit-scrollbar-thumb,
+      .stats-dashboard::-webkit-scrollbar-thumb {
+        background: rgba(99, 102, 241, 0.5);
+        border-radius: 3px;
+      }
+
+      .control-panel::-webkit-scrollbar-thumb:hover,
+      .stats-dashboard::-webkit-scrollbar-thumb:hover {
+        background: rgba(99, 102, 241, 0.8);
+      }
+
+      /* Weather Widget */
+      .weather-widget {
+        padding: 14px;
+        background: linear-gradient(
+          135deg,
+          rgba(59, 130, 246, 0.2),
+          rgba(37, 99, 235, 0.2)
+        );
+        border: 1px solid rgba(59, 130, 246, 0.4);
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .weather-icon {
+        font-size: 36px;
+        filter: drop-shadow(0 0 10px rgba(59, 130, 246, 0.6));
+      }
+
+      .weather-info {
+        flex: 1;
+      }
+
+      .weather-temp {
+        font-size: 22px;
+        font-weight: 800;
+        color: #f0f4ff;
+        margin: 0;
+      }
+
+      .weather-condition {
+        font-size: 12px;
+        color: #93c5fd;
+        margin: 2px 0 0 0;
+      }
+    </style>
+    <style>
+      @view-transition {
+        navigation: auto;
+      }
+    </style>
+    <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+    <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+  </head>
+  <body>
+    <div class="main-wrapper">
+      <canvas id="renderCanvas"></canvas
+      ><!-- HUD Overlay -->
+      <div class="hud-overlay">
+        <!-- Corner Brackets -->
+        <div class="corner-bracket corner-tl"></div>
+        <div class="corner-bracket corner-tr"></div>
+        <div class="corner-bracket corner-bl"></div>
+        <div class="corner-bracket corner-br"></div>
+        <!-- Holographic Grid Lines -->
+        <div class="grid-line-horizontal" style="top: 33%"></div>
+        <div class="grid-line-horizontal" style="top: 66%"></div>
+        <div class="grid-line-vertical" style="left: 33%"></div>
+        <div class="grid-line-vertical" style="left: 66%"></div>
+      </div>
+      <!-- Main Header -->
+      <header class="main-header">
+        <div class="header-content">
+          <div class="header-left">
+            <div class="logo-container">🏙️</div>
+            <div class="title-section">
+              <h1 class="main-title" id="cityTitle">KOTA MEDAN 2050</h1>
+              <p class="subtitle" id="cityInfo">
+                Advanced AI-Powered Smart City Command &amp; Control Center
+              </p>
+            </div>
+          </div>
+          <div class="header-right">
+            <div class="status-chip">
+              <div class="status-dot"></div>
+              <span id="aiStatus">SYSTEM OPERATIONAL</span>
+            </div>
+            <div class="timestamp" id="timestamp">00:00:00</div>
+          </div>
+        </div>
+      </header>
+      <!-- Emergency Alert -->
+      <div class="emergency-alert" id="emergencyAlert">
+        <span class="alert-icon-large">⚠️</span>
+        <span class="alert-text" id="emergencyText"
+          >Emergency Alert Active</span
+        >
+      </div>
+      <!-- Control Panel -->
+      <aside class="control-panel">
+        <div class="panel-header">
+          <h2 class="panel-title">
+            <span class="panel-icon">⚙️</span> PUSAT KENDALI 
+          </h2>
+        </div>
+        <div class="panel-body">
+          <!-- Scene Controls -->
+          <section class="control-section">
+            <h3 class="section-title"><span>🌍</span> LINGKUNGAN</h3>
+            <div class="button-grid">
+              <button class="control-button active" id="dayBtn">
+                <span>☀️</span> Matahari
+              </button>
+              <button class="control-button" id="nightBtn">
+                <span>🌙</span> Malam Hari
+              </button>
+              <button class="control-button" id="sunriseBtn">
+                <span>🌅</span> Matahari Terbit
+              </button>
+              <button class="control-button" id="rainBtn">
+                <span>��️</span> Hujan
+              </button>
+            </div>
+          </section>
+          <!-- Layer Controls -->
+          <section class="control-section">
+            <h3 class="section-title"><span>👁️</span> VISUAL LAYERS</h3>
+            <div class="button-grid">
+              <button class="control-button active" id="vehiclesBtn">
+                <span>🚗</span> Lalu Lintas
+              </button>
+              <button class="control-button active" id="energyBtn">
+                <span>⚡</span> Jaringan Energi
+              </button>
+              <button class="control-button active" id="dataBtn">
+                <span>📡</span>  Arus
+              </button>
+              <button class="control-button active" id="dronesBtn">
+                <span>🚁</span> Drone
+              </button>
+            </div>
+          </section>
+          <!-- Camera Controls -->
+          <section class="control-section">
+            <h3 class="section-title"><span>📹</span> CAMERA VIEWS</h3>
+            <div class="button-grid">
+              <button class="control-button" id="overviewBtn">
+                <span>🗺️</span> Overview
+              </button>
+              <button class="control-button" id="streetBtn">
+                <span>🏙️</span> Street
+              </button>
+              <button class="control-button" id="aerialBtn">
+                <span>🚁</span> Aerial
+              </button>
+              <button class="control-button" id="resetCameraBtn">
+                <span>🔄</span> Reset
+              </button>
+            </div>
+          </section>
+          <!-- Weather Widget -->
+          <section class="control-section">
+            <div class="weather-widget">
+              <span class="weather-icon">⛅</span>
+              <div class="weather-info">
+                <p class="weather-temp" id="weatherTemp">24°C</p>
+                <p class="weather-condition" id="weatherCondition">
+                  Partly Cloudy
+                </p>
+              </div>
+            </div>
+          </section>
+          <!-- AI Recommendations -->
+          <section class="control-section">
+            <h3 class="section-title"><span>🤖</span> AI RECOMMENDATIONS</h3>
+            <div class="ai-recommendations" id="aiRecommendations">
+              <!-- Recommendations will be populated by JavaScript -->
+            </div>
+          </section>
+          <!-- Emergency Controls -->
+          <section class="control-section">
+            <h3 class="section-title"><span>🚨</span> EMERGENCY CONTROLS</h3>
+            <div class="button-grid">
+              <button class="control-button danger" id="alertBtn">
+                <span>⚠️</span> Alert
+              </button>
+              <button class="control-button danger" id="lockdownBtn">
+                <span>🔒</span> Lockdown
+              </button>
+            </div>
+          </section>
+        </div>
+      </aside>
+      <!-- Stats Dashboard -->
+      <aside class="stats-dashboard">
+        <!-- Population Card -->
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-icon-large">👥</span>
+            <div class="stat-info">
+              <p class="stat-label">Population Real-Time</p>
+              <p class="stat-value-large" id="population">2.85M</p>
+            </div>
+          </div>
+          <div class="stat-trend trend-positive" id="popTrend">
+            <span>↑</span> +1,245 today
+          </div>
+          <div class="stat-chart" id="popChart">
+            <!-- Chart bars will be populated by JavaScript -->
+          </div>
+        </div>
+        <!-- Traffic Card -->
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-icon-large">🚦</span>
+            <div class="stat-info">
+              <p class="stat-label">Traffic Density</p>
+              <p class="stat-value-large" id="traffic">67%</p>
+            </div>
+          </div>
+          <div class="stat-trend trend-neutral" id="trafficTrend">
+            <span>→</span> Normal flow
+          </div>
+          <div class="stat-chart" id="trafficChart">
+            <!-- Chart bars will be populated by JavaScript -->
+          </div>
+        </div>
+        <!-- Energy Card -->
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-icon-large">⚡</span>
+            <div class="stat-info">
+              <p class="stat-label">Energy Consumption</p>
+              <p class="stat-value-large" id="energy">4.89 GW</p>
+            </div>
+          </div>
+          <div class="stat-trend trend-positive" id="energyTrend">
+            <span>↑</span> +12% from predicted
+          </div>
+          <div class="stat-chart" id="energyChart">
+            <!-- Chart bars will be populated by JavaScript -->
+          </div>
+        </div>
+        <!-- Air Quality Card -->
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-icon-large">🌱</span>
+            <div class="stat-info">
+              <p class="stat-label">Air Quality Index</p>
+              <p class="stat-value-large" id="airQuality">Good</p>
+            </div>
+          </div>
+          <div class="stat-trend trend-negative" id="airTrend">
+            <span>↓</span> -15% pollution
+          </div>
+          <div class="stat-chart" id="airChart">
+            <!-- Chart bars will be populated by JavaScript -->
+          </div>
+        </div>
+        <!-- Transit Card -->
+        <div class="stat-card">
+          <div class="stat-header">
+            <span class="stat-icon-large">🚇</span>
+            <div class="stat-info">
+              <p class="stat-label">Public Transit</p>
+              <p class="stat-value-large" id="transit">24</p>
+            </div>
+          </div>
+          <div class="stat-trend trend-positive" id="transitTrend">
+            <span>✓</span> All systems active
+          </div>
+        </div>
+      </aside>
+      <!-- Loading Indicator -->
+      <div class="loading-indicator" id="loadingIndicator">
+        <div class="loading-spinner"></div>
+        <div class="loading-text">Initializing Smart City...</div>
+      </div>
+    </div>
+    <script>
+      const defaultConfig = {
+        city_title: "FUTURE METROPOLIS 2050",
+        info_text: "Advanced AI-Powered Smart City Command & Control Center",
+        ai_status: "SYSTEM OPERATIONAL",
+        emergency_alert: "EMERGENCY: High Traffic Detected in Zone 3",
+      };
+
+      let canvas, engine, scene, camera;
+      let vehicles = [];
+      let drones = [];
+      let windTurbines = [];
+      let solarPanels = [];
+      let dataNodes = [];
+      let showVehicles = true;
+      let showEnergy = true;
+      let showData = true;
+      let showDrones = true;
+      let isDayTime = true;
+      let currentWeather = "clear";
+
+      // Enhanced city data with more metrics
+      let cityData = {
+        population: 2847392,
+        traffic: 67,
+        energy: 4.89,
+        healthcare: 54,
+        airQuality: 85,
+        transitActive: 24,
+        temperature: 24,
+        weatherCondition: "Partly Cloudy",
+        zones: [
+          { id: 1, icon: "🏢", status: "active" },
+          { id: 2, icon: "🏪", status: "active" },
+          { id: 3, icon: "🏭", status: "alert" },
+          { id: 4, icon: "🏫", status: "active" },
+          { id: 5, icon: "🏥", status: "active" },
+          { id: 6, icon: "🏟️", status: "active" },
+          { id: 7, icon: "🌳", status: "active" },
+          { id: 8, icon: "🚉", status: "active" },
+          { id: 9, icon: "🏗️", status: "active" },
+          { id: 10, icon: "🏘️", status: "active" },
+          { id: 11, icon: "⚡", status: "active" },
+          { id: 12, icon: "💧", status: "active" },
+          { id: 13, icon: "🌐", status: "active" },
+          { id: 14, icon: "🎭", status: "active" },
+          { id: 15, icon: "🏛️", status: "active" },
+          { id: 16, icon: "🎯", status: "active" },
+        ],
+        recommendations: [
+          {
+            title: "Deploy Additional Transit Units",
+            description:
+              "AI detected 23% surge in Route A-B. Deploy 5 additional units immediately.",
+            priority: "critical",
+            action: "deploy_transit",
+            impact: "High",
+          },
+          {
+            title: "Optimize Traffic Light System",
+            description:
+              "Predicted 15% congestion increase at 17:00. Auto-adjust timing recommended.",
+            priority: "high",
+            action: "optimize_lights",
+            impact: "Medium",
+          },
+          {
+            title: "Activate Backup Power Grid",
+            description:
+              "Energy consumption exceeds prediction by 12%. Prepare backup generators.",
+            priority: "high",
+            action: "activate_generator",
+            impact: "High",
+          },
+          {
+            title: "Schedule Preventive Maintenance",
+            description:
+              "Sensors detected minor wear in 3 locations. Schedule maintenance to prevent failures.",
+            priority: "medium",
+            action: "schedule_maintenance",
+            impact: "Low",
+          },
+          {
+            title: "Adjust Air Filtration Systems",
+            description:
+              "Air quality trending toward moderate. Increase filtration in industrial zones.",
+            priority: "low",
+            action: "adjust_filtration",
+            impact: "Medium",
+          },
+        ],
+        chartData: {
+          population: [85, 88, 92, 87, 90, 95, 100],
+          traffic: [60, 65, 70, 67, 72, 68, 67],
+          energy: [70, 75, 80, 85, 82, 88, 90],
+          airQuality: [80, 85, 88, 90, 87, 85, 85],
+        },
+      };
+
+      async function onConfigChange(config) {
+        const cityTitle = config.city_title || defaultConfig.city_title;
+        const infoText = config.info_text || defaultConfig.info_text;
+        const aiStatus = config.ai_status || defaultConfig.ai_status;
+
+        document.getElementById("cityTitle").textContent = cityTitle;
+        document.getElementById("cityInfo").textContent = infoText;
+        document.getElementById("aiStatus").textContent = aiStatus;
+      }
+
+      function initBabylon() {
+        canvas = document.getElementById("renderCanvas");
+        engine = new BABYLON.Engine(canvas, true, {
+          preserveDrawingBuffer: true,
+          stencil: true,
+        });
+
+        createScene();
+
+        engine.runRenderLoop(() => {
+          scene.render();
+        });
+
+        window.addEventListener("resize", () => {
+          engine.resize();
+        });
+      }
+
+      function createScene() {
+        scene = new BABYLON.Scene(engine);
+        scene.clearColor = new BABYLON.Color3(0.05, 0.08, 0.15);
+
+        // Enhanced camera with smooth controls
+        camera = new BABYLON.ArcRotateCamera(
+          "camera",
+          -Math.PI / 2,
+          Math.PI / 3,
+          50,
+          new BABYLON.Vector3(0, 0, 0),
+          scene
+        );
+        camera.attachControl(canvas, true);
+        camera.lowerRadiusLimit = 25;
+        camera.upperRadiusLimit = 120;
+        camera.lowerBetaLimit = 0.1;
+        camera.upperBetaLimit = Math.PI / 2.2;
+        camera.wheelPrecision = 50;
+        camera.panningSensibility = 100;
+
+        // Enhanced lighting
+        const hemiLight = new BABYLON.HemisphericLight(
+          "hemiLight",
+          new BABYLON.Vector3(0, 1, 0),
+          scene
+        );
+        hemiLight.intensity = 0.7;
+        hemiLight.groundColor = new BABYLON.Color3(0.2, 0.2, 0.3);
+
+        const dirLight = new BABYLON.DirectionalLight(
+          "dirLight",
+          new BABYLON.Vector3(-1, -2, -1),
+          scene
+        );
+        dirLight.intensity = 0.6;
+        dirLight.position = new BABYLON.Vector3(50, 100, 50);
+
+        // Spot lights for dramatic effect
+        const spotLight1 = new BABYLON.SpotLight(
+          "spotLight1",
+          new BABYLON.Vector3(-30, 30, -30),
+          new BABYLON.Vector3(0, -1, 0),
+          Math.PI / 3,
+          2,
+          scene
+        );
+        spotLight1.intensity = 0.4;
+        spotLight1.diffuse = new BABYLON.Color3(0.4, 0.5, 0.8);
+
+        // Create all city elements
+        createAdvancedGround();
+        createAdvancedBuildings();
+        createAdvancedRoads();
+        createAdvancedVehicles();
+        createEnergyInfrastructure();
+        createDataNetwork();
+        createDrones();
+        createCityLights();
+
+        // Animation loop
+        scene.registerBeforeRender(() => {
+          animateVehicles();
+          animateDrones();
+          animateWindTurbines();
+          animateSolarPanels();
+          animateDataNodes();
+        });
+      }
+
+      function createAdvancedGround() {
+        // Main ground with texture-like appearance
+        const ground = BABYLON.MeshBuilder.CreateGround(
+          "ground",
+          { width: 150, height: 150, subdivisions: 4 },
+          scene
+        );
+
+        const groundMat = new BABYLON.StandardMaterial("groundMat", scene);
+        groundMat.diffuseColor = new BABYLON.Color3(0.08, 0.12, 0.18);
+        groundMat.specularColor = new BABYLON.Color3(0.1, 0.1, 0.15);
+        groundMat.emissiveColor = new BABYLON.Color3(0.02, 0.03, 0.05);
+        ground.material = groundMat;
+
+        // Enhanced grid system
+        for (let i = 0; i < 30; i++) {
+          const gridLine = BABYLON.MeshBuilder.CreateBox(
+            "gridLineH" + i,
+            { width: 0.15, height: 0.05, depth: 150 },
+            scene
+          );
+          gridLine.position.x = -75 + i * 5;
+          gridLine.position.y = 0.05;
+
+          const lineMat = new BABYLON.StandardMaterial("lineMatH" + i, scene);
+          lineMat.diffuseColor = new BABYLON.Color3(0.15, 0.2, 0.3);
+          lineMat.emissiveColor = new BABYLON.Color3(0.1, 0.15, 0.25);
+          gridLine.material = lineMat;
+        }
+
+        for (let i = 0; i < 30; i++) {
+          const gridLine = BABYLON.MeshBuilder.CreateBox(
+            "gridLineV" + i,
+            { width: 150, height: 0.05, depth: 0.15 },
+            scene
+          );
+          gridLine.position.z = -75 + i * 5;
+          gridLine.position.y = 0.05;
+
+          const lineMat = new BABYLON.StandardMaterial("lineMatV" + i, scene);
+          lineMat.diffuseColor = new BABYLON.Color3(0.15, 0.2, 0.3);
+          lineMat.emissiveColor = new BABYLON.Color3(0.1, 0.15, 0.25);
+          gridLine.material = lineMat;
+        }
+
+        // Accent grid lines (brighter)
+        for (let i = 0; i < 6; i++) {
+          const accentLine = BABYLON.MeshBuilder.CreateBox(
+            "accentH" + i,
+            { width: 0.3, height: 0.08, depth: 150 },
+            scene
+          );
+          accentLine.position.x = -75 + i * 25;
+          accentLine.position.y = 0.08;
+
+          const accentMat = new BABYLON.StandardMaterial(
+            "accentMatH" + i,
+            scene
+          );
+          accentMat.diffuseColor = new BABYLON.Color3(0.3, 0.4, 0.6);
+          accentMat.emissiveColor = new BABYLON.Color3(0.2, 0.3, 0.5);
+          accentLine.material = accentMat;
+        }
+
+        for (let i = 0; i < 6; i++) {
+          const accentLine = BABYLON.MeshBuilder.CreateBox(
+            "accentV" + i,
+            { width: 150, height: 0.08, depth: 0.3 },
+            scene
+          );
+          accentLine.position.z = -75 + i * 25;
+          accentLine.position.y = 0.08;
+
+          const accentMat = new BABYLON.StandardMaterial(
+            "accentMatV" + i,
+            scene
+          );
+          accentMat.diffuseColor = new BABYLON.Color3(0.3, 0.4, 0.6);
+          accentMat.emissiveColor = new BABYLON.Color3(0.2, 0.3, 0.5);
+          accentLine.material = accentMat;
+        }
+      }
+
+      function createAdvancedBuildings() {
+        const buildingConfigs = [
+          // Downtown core - tall skyscrapers
+          {
+            x: -25,
+            z: -25,
+            h: 35,
+            w: 7,
+            d: 7,
+            color: [0.4, 0.5, 0.9],
+            windows: 15,
+          },
+          {
+            x: -25,
+            z: 0,
+            h: 42,
+            w: 6,
+            d: 6,
+            color: [0.5, 0.6, 1.0],
+            windows: 18,
+          },
+          {
+            x: -25,
+            z: 25,
+            h: 28,
+            w: 8,
+            d: 8,
+            color: [0.35, 0.45, 0.85],
+            windows: 12,
+          },
+          {
+            x: 0,
+            z: -25,
+            h: 50,
+            w: 7,
+            d: 7,
+            color: [0.6, 0.7, 1.0],
+            windows: 22,
+          },
+          {
+            x: 0,
+            z: 0,
+            h: 38,
+            w: 9,
+            d: 9,
+            color: [0.45, 0.55, 0.95],
+            windows: 16,
+          },
+          {
+            x: 0,
+            z: 25,
+            h: 32,
+            w: 7,
+            d: 7,
+            color: [0.4, 0.5, 0.9],
+            windows: 14,
+          },
+          {
+            x: 25,
+            z: -25,
+            h: 45,
+            w: 6,
+            d: 6,
+            color: [0.5, 0.6, 0.95],
+            windows: 20,
+          },
+          {
+            x: 25,
+            z: 0,
+            h: 36,
+            w: 8,
+            d: 8,
+            color: [0.4, 0.5, 0.85],
+            windows: 15,
+          },
+          {
+            x: 25,
+            z: 25,
+            h: 30,
+            w: 7,
+            d: 7,
+            color: [0.35, 0.45, 0.8],
+            windows: 13,
+          },
+
+          // Mid-rise buildings
+          {
+            x: -45,
+            z: -20,
+            h: 20,
+            w: 6,
+            d: 6,
+            color: [0.3, 0.4, 0.75],
+            windows: 9,
+          },
+          {
+            x: -45,
+            z: 20,
+            h: 24,
+            w: 6,
+            d: 6,
+            color: [0.35, 0.45, 0.8],
+            windows: 10,
+          },
+          {
+            x: 45,
+            z: -20,
+            h: 22,
+            w: 6,
+            d: 6,
+            color: [0.35, 0.45, 0.8],
+            windows: 10,
+          },
+          {
+            x: 45,
+            z: 20,
+            h: 26,
+            w: 6,
+            d: 6,
+            color: [0.4, 0.5, 0.85],
+            windows: 11,
+          },
+
+          // Outer buildings
+          {
+            x: -60,
+            z: -40,
+            h: 16,
+            w: 5,
+            d: 5,
+            color: [0.25, 0.35, 0.7],
+            windows: 7,
+          },
+          {
+            x: -60,
+            z: 0,
+            h: 18,
+            w: 5,
+            d: 5,
+            color: [0.3, 0.4, 0.75],
+            windows: 8,
+          },
+          {
+            x: -60,
+            z: 40,
+            h: 15,
+            w: 5,
+            d: 5,
+            color: [0.25, 0.35, 0.7],
+            windows: 7,
+          },
+          {
+            x: 60,
+            z: -40,
+            h: 17,
+            w: 5,
+            d: 5,
+            color: [0.3, 0.4, 0.75],
+            windows: 8,
+          },
+          {
+            x: 60,
+            z: 0,
+            h: 19,
+            w: 5,
+            d: 5,
+            color: [0.35, 0.45, 0.8],
+            windows: 8,
+          },
+          {
+            x: 60,
+            z: 40,
+            h: 16,
+            w: 5,
+            d: 5,
+            color: [0.3, 0.4, 0.75],
+            windows: 7,
+          },
+        ];
+
+        buildingConfigs.forEach((config, index) => {
+          // Main building structure
+          const building = BABYLON.MeshBuilder.CreateBox(
+            "building" + index,
+            { width: config.w, height: config.h, depth: config.d },
+            scene
+          );
+          building.position.x = config.x;
+          building.position.y = config.h / 2;
+          building.position.z = config.z;
+
+          const buildingMat = new BABYLON.StandardMaterial(
+            "buildingMat" + index,
+            scene
+          );
+          buildingMat.diffuseColor = new BABYLON.Color3(
+            config.color[0],
+            config.color[1],
+            config.color[2]
+          );
+          buildingMat.emissiveColor = new BABYLON.Color3(0.05, 0.1, 0.2);
+          buildingMat.specularColor = new BABYLON.Color3(0.4, 0.4, 0.5);
+          building.material = buildingMat;
+
+          // Windows - more detailed
+          const windowsPerRow = 4;
+          for (let floor = 0; floor < config.windows; floor++) {
+            for (let col = 0; col < windowsPerRow; col++) {
+              // Front windows
+              const windowFront = BABYLON.MeshBuilder.CreateBox(
+                `window${index}_${floor}_${col}`,
+                { width: 0.6, height: 1.2, depth: 0.1 },
+                scene
+              );
+              windowFront.position.x =
+                config.x + (col - windowsPerRow / 2 + 0.5) * 1.3;
+              windowFront.position.y = 3 + floor * (config.h / config.windows);
+              windowFront.position.z = config.z + config.d / 2 + 0.05;
+
+              const windowMat = new BABYLON.StandardMaterial(
+                "windowMat",
+                scene
+              );
+              const brightness = 0.4 + Math.random() * 0.4;
+              windowMat.diffuseColor = new BABYLON.Color3(0.6, 0.8, 1.0);
+              windowMat.emissiveColor = new BABYLON.Color3(
+                0.3 * brightness,
+                0.5 * brightness,
+                0.8 * brightness
+              );
+              windowFront.material = windowMat;
+            }
+          }
+
+          // Rooftop elements
+          if (config.h > 25) {
+            // Communication antenna
+            const antenna = BABYLON.MeshBuilder.CreateCylinder(
+              "antenna" + index,
+              { diameter: 0.3, height: 5 },
+              scene
+            );
+            antenna.position.x = config.x;
+            antenna.position.y = config.h + 2.5;
+            antenna.position.z = config.z;
+
+            const antennaMat = new BABYLON.StandardMaterial(
+              "antennaMat",
+              scene
+            );
+            antennaMat.diffuseColor = new BABYLON.Color3(0.8, 0.1, 0.1);
+            antennaMat.emissiveColor = new BABYLON.Color3(0.5, 0.05, 0.05);
+            antenna.material = antennaMat;
+
+            // Blinking light on top
+            const beaconLight = BABYLON.MeshBuilder.CreateSphere(
+              "beacon" + index,
+              { diameter: 0.5 },
+              scene
+            );
+            beaconLight.position.x = config.x;
+            beaconLight.position.y = config.h + 5;
+            beaconLight.position.z = config.z;
+
+            const beaconMat = new BABYLON.StandardMaterial("beaconMat", scene);
+            beaconMat.emissiveColor = new BABYLON.Color3(1, 0.2, 0.2);
+            beaconLight.material = beaconMat;
+
+            // Animate beacon
+            const beaconAnim = new BABYLON.Animation(
+              "beaconBlink",
+              "material.emissiveColor",
+              30,
+              BABYLON.Animation.ANIMATIONTYPE_COLOR3,
+              BABYLON.Animation.ANIMATIONLOOPMODE_CYCLE
+            );
+
+            const keys = [];
+            keys.push({ frame: 0, value: new BABYLON.Color3(1, 0.2, 0.2) });
+            keys.push({
+              frame: 15,
+              value: new BABYLON.Color3(0.2, 0.05, 0.05),
+            });
+            keys.push({ frame: 30, value: new BABYLON.Color3(1, 0.2, 0.2) });
+
+            beaconAnim.setKeys(keys);
+            beaconLight.animations.push(beaconAnim);
+            scene.beginAnimation(beaconLight, 0, 30, true);
+          }
+        });
+      }
+
+      function createAdvancedRoads() {
+        // Main horizontal road
+        const mainRoadH = BABYLON.MeshBuilder.CreateBox(
+          "mainRoadH",
+          { width: 150, height: 0.12, depth: 12 },
+          scene
+        );
+        mainRoadH.position.y = 0.12;
+
+        const roadMat = new BABYLON.StandardMaterial("roadMat", scene);
+        roadMat.diffuseColor = new BABYLON.Color3(0.12, 0.12, 0.15);
+        roadMat.specularColor = new BABYLON.Color3(0.1, 0.1, 0.1);
+        mainRoadH.material = roadMat;
+
+        // Main vertical road
+        const mainRoadV = BABYLON.MeshBuilder.CreateBox(
+          "mainRoadV",
+          { width: 12, height: 0.12, depth: 150 },
+          scene
+        );
+        mainRoadV.position.y = 0.12;
+        mainRoadV.material = roadMat;
+
+        // Road markings - dashed lines
+        for (let i = 0; i < 15; i++) {
+          const dashH = BABYLON.MeshBuilder.CreateBox(
+            "dashH" + i,
+            { width: 8, height: 0.15, depth: 0.4 },
+            scene
+          );
+          dashH.position.x = -60 + i * 10;
+          dashH.position.y = 0.15;
+
+          const dashMat = new BABYLON.StandardMaterial("dashMat", scene);
+          dashMat.diffuseColor = new BABYLON.Color3(1, 1, 0.5);
+          dashMat.emissiveColor = new BABYLON.Color3(0.6, 0.6, 0.2);
+          dashH.material = dashMat;
+        }
+
+        for (let i = 0; i < 15; i++) {
+          const dashV = BABYLON.MeshBuilder.CreateBox(
+            "dashV" + i,
+            { width: 0.4, height: 0.15, depth: 8 },
+            scene
+          );
+          dashV.position.z = -60 + i * 10;
+          dashV.position.y = 0.15;
+
+          const dashMat = new BABYLON.StandardMaterial("dashMat", scene);
+          dashMat.diffuseColor = new BABYLON.Color3(1, 1, 0.5);
+          dashMat.emissiveColor = new BABYLON.Color3(0.6, 0.6, 0.2);
+          dashV.material = dashMat;
+        }
+
+        // Sidewalks
+        const sidewalkPositions = [
+          { x: 0, z: 7, w: 150, d: 2 },
+          { x: 0, z: -7, w: 150, d: 2 },
+          { x: 7, z: 0, w: 2, d: 150 },
+          { x: -7, z: 0, w: 2, d: 150 },
+        ];
+
+        sidewalkPositions.forEach((pos, idx) => {
+          const sidewalk = BABYLON.MeshBuilder.CreateBox(
+            "sidewalk" + idx,
+            { width: pos.w, height: 0.15, depth: pos.d },
+            scene
+          );
+          sidewalk.position.x = pos.x;
+          sidewalk.position.y = 0.2;
+          sidewalk.position.z = pos.z;
+
+          const sidewalkMat = new BABYLON.StandardMaterial(
+            "sidewalkMat",
+            scene
+          );
+          sidewalkMat.diffuseColor = new BABYLON.Color3(0.2, 0.22, 0.25);
+          sidewalkMat.specularColor = new BABYLON.Color3(0.1, 0.1, 0.1);
+          sidewalk.material = sidewalkMat;
+        });
+      }
+
+      function createAdvancedVehicles() {
+        const vehicleRoutes = [
+          // Horizontal routes
+          {
+            start: { x: -70, z: 3 },
+            end: { x: 70, z: 3 },
+            axis: "x",
+            direction: 1,
+          },
+          {
+            start: { x: 70, z: -3 },
+            end: { x: -70, z: -3 },
+            axis: "x",
+            direction: -1,
+          },
+          // Vertical routes
+          {
+            start: { x: 3, z: -70 },
+            end: { x: 3, z: 70 },
+            axis: "z",
+            direction: 1,
+          },
+          {
+            start: { x: -3, z: 70 },
+            end: { x: -3, z: -70 },
+            axis: "z",
+            direction: -1,
+          },
+        ];
+
+        const vehicleTypes = [
+          { color: [0.9, 0.3, 0.2], size: { w: 2.2, h: 1.4, d: 1.8 } }, // Red car
+          { color: [0.2, 0.5, 0.9], size: { w: 2.2, h: 1.4, d: 1.8 } }, // Blue car
+          { color: [0.9, 0.8, 0.1], size: { w: 2.0, h: 1.3, d: 1.6 } }, // Yellow taxi
+          { color: [0.3, 0.8, 0.3], size: { w: 3.0, h: 2.2, d: 2.2 } }, // Green bus
+          { color: [0.7, 0.7, 0.7], size: { w: 2.4, h: 1.6, d: 2.0 } }, // Silver car
+        ];
+
+        // Create 24 vehicles
+        for (let i = 0; i < 24; i++) {
+          const route = vehicleRoutes[i % vehicleRoutes.length];
+          const type = vehicleTypes[i % vehicleTypes.length];
+
+          const vehicle = BABYLON.MeshBuilder.CreateBox(
+            "vehicle" + i,
+            { width: type.size.w, height: type.size.h, depth: type.size.d },
+            scene
+          );
+
+          vehicle.position.x = route.start.x;
+          vehicle.position.y = 0.9;
+          vehicle.position.z = route.start.z;
+
+          const vehicleMat = new BABYLON.StandardMaterial(
+            "vehicleMat" + i,
+            scene
+          );
+          vehicleMat.diffuseColor = new BABYLON.Color3(
+            type.color[0],
+            type.color[1],
+            type.color[2]
+          );
+          vehicleMat.emissiveColor = new BABYLON.Color3(
+            type.color[0] * 0.2,
+            type.color[1] * 0.2,
+            type.color[2] * 0.2
+          );
+          vehicleMat.specularColor = new BABYLON.Color3(0.6, 0.6, 0.6);
+          vehicle.material = vehicleMat;
+
+          // Headlights
+          const headlight1 = BABYLON.MeshBuilder.CreateBox(
+            "headlight1_" + i,
+            { width: 0.3, height: 0.3, depth: 0.1 },
+            scene
+          );
+          headlight1.parent = vehicle;
+          headlight1.position.x = -0.5;
+          headlight1.position.z =
+            route.axis === "x"
+              ? route.direction > 0
+                ? type.size.d / 2
+                : -type.size.d / 2
+              : 0;
+          headlight1.position.x =
+            route.axis === "z"
+              ? route.direction > 0
+                ? type.size.w / 2
+                : -type.size.w / 2
+              : -0.5;
+          headlight1.position.y = -0.3;
+
+          const lightMat = new BABYLON.StandardMaterial("lightMat", scene);
+          lightMat.emissiveColor = new BABYLON.Color3(1, 1, 0.9);
+          headlight1.material = lightMat;
+
+          const headlight2 = headlight1.clone("headlight2_" + i);
+          headlight2.parent = vehicle;
+          headlight2.position.x =
+            route.axis === "x" ? 0.5 : headlight1.position.x;
+
+          vehicles.push({
+            mesh: vehicle,
+            route: route,
+            speed: 0.12 + Math.random() * 0.08,
+            progress: Math.random(),
+          });
+        }
+      }
+
+      function createEnergyInfrastructure() {
+        // Wind turbines - more advanced
+        for (let i = 0; i < 8; i++) {
+          const turbineBase = BABYLON.MeshBuilder.CreateCylinder(
+            "turbineBase" + i,
+            { diameter: 0.6, height: 12 },
+            scene
+          );
+          turbineBase.position.x = -65 + i * 18;
+          turbineBase.position.z = -50;
+          turbineBase.position.y = 6;
+
+          const baseMat = new BABYLON.StandardMaterial("baseMat", scene);
+          baseMat.diffuseColor = new BABYLON.Color3(0.95, 0.95, 0.95);
+          baseMat.specularColor = new BABYLON.Color3(0.5, 0.5, 0.5);
+          turbineBase.material = baseMat;
+
+          // Nacelle (turbine head)
+          const nacelle = BABYLON.MeshBuilder.CreateBox(
+            "nacelle" + i,
+            { width: 2, height: 1.5, depth: 1 },
+            scene
+          );
+          nacelle.position.x = turbineBase.position.x;
+          nacelle.position.y = 12;
+          nacelle.position.z = turbineBase.position.z;
+          nacelle.material = baseMat;
+
+          // Three blades
+          const blades = [];
+          for (let b = 0; b < 3; b++) {
+            const blade = BABYLON.MeshBuilder.CreateBox(
+              `blade${i}_${b}`,
+              { width: 0.4, height: 5, depth: 0.15 },
+              scene
+            );
+            blade.position.x = nacelle.position.x;
+            blade.position.y = nacelle.position.y;
+            blade.position.z = nacelle.position.z + 0.6;
+            blade.rotation.z = ((Math.PI * 2) / 3) * b;
+
+            const bladeMat = new BABYLON.StandardMaterial("bladeMat", scene);
+            bladeMat.diffuseColor = new BABYLON.Color3(0.98, 0.98, 0.98);
+            blade.material = bladeMat;
+
+            blades.push(blade);
+          }
+
+          windTurbines.push({
+            base: turbineBase,
+            nacelle: nacelle,
+            blades: blades,
+            rotationSpeed: 0.015 + Math.random() * 0.01,
+            centerZ: nacelle.position.z + 0.6,
+          });
+        }
+
+        // Solar panel farm - larger array
+        for (let row = 0; row < 4; row++) {
+          for (let col = 0; col < 10; col++) {
+            const panel = BABYLON.MeshBuilder.CreateBox(
+              `solarPanel_${row}_${col}`,
+              { width: 5, height: 0.15, depth: 3.5 },
+              scene
+            );
+            panel.position.x = -45 + col * 10;
+            panel.position.z = 35 + row * 8;
+            panel.position.y = 1.2;
+            panel.rotation.x = Math.PI / 5;
+
+            const panelMat = new BABYLON.StandardMaterial(
+              `panelMat_${row}_${col}`,
+              scene
+            );
+            panelMat.diffuseColor = new BABYLON.Color3(0.08, 0.15, 0.35);
+            panelMat.emissiveColor = new BABYLON.Color3(0.04, 0.08, 0.25);
+            panelMat.specularColor = new BABYLON.Color3(0.4, 0.4, 0.6);
+            panel.material = panelMat;
+
+            solarPanels.push({
+              mesh: panel,
+              baseEmissive: 0.04,
+              phase: Math.random() * Math.PI * 2,
+            });
+          }
+        }
+
+        // Power plant/substation
+        const powerStation = BABYLON.MeshBuilder.CreateBox(
+          "powerStation",
+          { width: 15, height: 8, depth: 12 },
+          scene
+        );
+        powerStation.position.x = 55;
+        powerStation.position.z = 45;
+        powerStation.position.y = 4;
+
+        const stationMat = new BABYLON.StandardMaterial("stationMat", scene);
+        stationMat.diffuseColor = new BABYLON.Color3(0.3, 0.35, 0.4);
+        stationMat.emissiveColor = new BABYLON.Color3(0.1, 0.2, 0.3);
+        powerStation.material = stationMat;
+      }
+
+      function createDataNetwork() {
+        // Create data nodes floating above the city
+        for (let i = 0; i < 50; i++) {
+          const dataNode = BABYLON.MeshBuilder.CreateSphere(
+            "dataNode" + i,
+            { diameter: 0.4 },
+            scene
+          );
+          dataNode.position.x = (Math.random() - 0.5) * 120;
+          dataNode.position.y = 12 + Math.random() * 25;
+          dataNode.position.z = (Math.random() - 0.5) * 120;
+
+          const nodeMat = new BABYLON.StandardMaterial("nodeMat" + i, scene);
+          const hue = Math.random();
+          if (hue < 0.33) {
+            nodeMat.diffuseColor = new BABYLON.Color3(0.2, 1, 0.8);
+            nodeMat.emissiveColor = new BABYLON.Color3(0.1, 0.6, 0.4);
+          } else if (hue < 0.66) {
+            nodeMat.diffuseColor = new BABYLON.Color3(0.8, 0.4, 1);
+            nodeMat.emissiveColor = new BABYLON.Color3(0.4, 0.2, 0.6);
+          } else {
+            nodeMat.diffuseColor = new BABYLON.Color3(0.4, 0.8, 1);
+            nodeMat.emissiveColor = new BABYLON.Color3(0.2, 0.4, 0.6);
+          }
+          nodeMat.alpha = 0.7;
+          dataNode.material = nodeMat;
+
+          // Pulsing animation
+          const pulseAnim = new BABYLON.Animation(
+            "pulseAnim",
+            "scaling",
+            30,
+            BABYLON.Animation.ANIMATIONTYPE_VECTOR3,
+            BABYLON.Animation.ANIMATIONLOOPMODE_CYCLE
+          );
+
+          const keys = [];
+          keys.push({ frame: 0, value: new BABYLON.Vector3(1, 1, 1) });
+          keys.push({ frame: 15, value: new BABYLON.Vector3(1.4, 1.4, 1.4) });
+          keys.push({ frame: 30, value: new BABYLON.Vector3(1, 1, 1) });
+
+          pulseAnim.setKeys(keys);
+          dataNode.animations.push(pulseAnim);
+          scene.beginAnimation(
+            dataNode,
+            0,
+            30,
+            true,
+            0.5 + Math.random() * 0.5,
+            i * 0.05
+          );
+
+          dataNodes.push({
+            mesh: dataNode,
+            floatSpeed: 0.01 + Math.random() * 0.02,
+            floatOffset: Math.random() * Math.PI * 2,
+          });
+        }
+      }
+
+      function createDrones() {
+        // Surveillance and delivery drones
+        for (let i = 0; i < 8; i++) {
+          const droneBody = BABYLON.MeshBuilder.CreateBox(
+            "droneBody" + i,
+            { width: 1.2, height: 0.5, depth: 1.2 },
+            scene
+          );
+          droneBody.position.x = (Math.random() - 0.5) * 80;
+          droneBody.position.y = 15 + Math.random() * 10;
+          droneBody.position.z = (Math.random() - 0.5) * 80;
+
+          const droneMat = new BABYLON.StandardMaterial("droneMat" + i, scene);
+          droneMat.diffuseColor = new BABYLON.Color3(0.2, 0.2, 0.2);
+          droneMat.emissiveColor = new BABYLON.Color3(0.1, 0.1, 0.15);
+          droneBody.material = droneMat;
+
+          // Rotors
+          const rotorPositions = [
+            { x: 0.6, z: 0.6 },
+            { x: -0.6, z: 0.6 },
+            { x: 0.6, z: -0.6 },
+            { x: -0.6, z: -0.6 },
+          ];
+
+          const rotors = [];
+          rotorPositions.forEach((pos, idx) => {
+            const rotor = BABYLON.MeshBuilder.CreateCylinder(
+              `rotor${i}_${idx}`,
+              { diameter: 0.8, height: 0.05 },
+              scene
+            );
+            rotor.parent = droneBody;
+            rotor.position.x = pos.x;
+            rotor.position.z = pos.z;
+            rotor.position.y = 0.4;
+
+            const rotorMat = new BABYLON.StandardMaterial("rotorMat", scene);
+            rotorMat.diffuseColor = new BABYLON.Color3(0.3, 0.3, 0.3);
+            rotorMat.alpha = 0.6;
+            rotor.material = rotorMat;
+
+            rotors.push(rotor);
+          });
+
+          // LED lights
+          const ledLight = BABYLON.MeshBuilder.CreateSphere(
+            "droneLED" + i,
+            { diameter: 0.2 },
+            scene
+          );
+          ledLight.parent = droneBody;
+          ledLight.position.y = -0.3;
+
+          const ledMat = new BABYLON.StandardMaterial("ledMat", scene);
+          ledMat.emissiveColor =
+            i % 2 === 0
+              ? new BABYLON.Color3(0, 1, 0)
+              : new BABYLON.Color3(1, 0, 0);
+          ledLight.material = ledMat;
+
+          drones.push({
+            body: droneBody,
+            rotors: rotors,
+            pathRadius: 20 + Math.random() * 30,
+            pathSpeed: 0.01 + Math.random() * 0.01,
+            pathOffset: Math.random() * Math.PI * 2,
+            centerX: droneBody.position.x,
+            centerZ: droneBody.position.z,
+            baseY: droneBody.position.y,
+          });
+        }
+      }
+
+      function createCityLights() {
+        // Street lights along main roads
+        const streetLightPositions = [];
+
+        // Horizontal road lights
+        for (let i = -7; i <= 7; i++) {
+          if (i !== 0) {
+            streetLightPositions.push({ x: i * 10, z: 9 });
+            streetLightPositions.push({ x: i * 10, z: -9 });
+          }
+        }
+
+        // Vertical road lights
+        for (let i = -7; i <= 7; i++) {
+          if (i !== 0) {
+            streetLightPositions.push({ x: 9, z: i * 10 });
+            streetLightPositions.push({ x: -9, z: i * 10 });
+          }
+        }
+
+        streetLightPositions.forEach((pos, idx) => {
+          const pole = BABYLON.MeshBuilder.CreateCylinder(
+            "lightPole" + idx,
+            { diameter: 0.2, height: 6 },
+            scene
+          );
+          pole.position.x = pos.x;
+          pole.position.y = 3;
+          pole.position.z = pos.z;
+
+          const poleMat = new BABYLON.StandardMaterial("poleMat", scene);
+          poleMat.diffuseColor = new BABYLON.Color3(0.3, 0.3, 0.3);
+          pole.material = poleMat;
+
+          const lightHead = BABYLON.MeshBuilder.CreateSphere(
+            "lightHead" + idx,
+            { diameter: 0.8 },
+            scene
+          );
+          lightHead.position.x = pos.x;
+          lightHead.position.y = 6;
+          lightHead.position.z = pos.z;
+
+          const lightMat = new BABYLON.StandardMaterial("lightMat", scene);
+          lightMat.diffuseColor = new BABYLON.Color3(1, 0.9, 0.7);
+          lightMat.emissiveColor = new BABYLON.Color3(0.8, 0.7, 0.5);
+          lightHead.material = lightMat;
+        });
+      }
+
+      function animateVehicles() {
+        if (!showVehicles) return;
+
+        vehicles.forEach((vehicle) => {
+          vehicle.progress += vehicle.speed * 0.01;
+
+          if (vehicle.progress > 1) {
+            vehicle.progress = 0;
+          }
+
+          if (vehicle.route.axis === "x") {
+            vehicle.mesh.position.x =
+              vehicle.route.start.x +
+              (vehicle.route.end.x - vehicle.route.start.x) * vehicle.progress;
+            vehicle.mesh.rotation.y = vehicle.route.direction > 0 ? 0 : Math.PI;
+          } else {
+            vehicle.mesh.position.z =
+              vehicle.route.start.z +
+              (vehicle.route.end.z - vehicle.route.start.z) * vehicle.progress;
+            vehicle.mesh.rotation.y =
+              vehicle.route.direction > 0 ? -Math.PI / 2 : Math.PI / 2;
+          }
+        });
+      }
+
+      function animateDrones() {
+        if (!showDrones) return;
+
+        const time = Date.now() * 0.001;
+
+        drones.forEach((drone) => {
+          const angle = time * drone.pathSpeed + drone.pathOffset;
+          drone.body.position.x =
+            drone.centerX + Math.cos(angle) * drone.pathRadius;
+          drone.body.position.z =
+            drone.centerZ + Math.sin(angle) * drone.pathRadius;
+          drone.body.position.y =
+            drone.baseY + Math.sin(time * 2 + drone.pathOffset) * 2;
+
+          // Rotate rotors
+          drone.rotors.forEach((rotor) => {
+            rotor.rotation.y += 0.3;
+          });
+
+          // Face movement direction
+          drone.body.rotation.y = angle + Math.PI / 2;
+        });
+      }
+
+      function animateWindTurbines() {
+        if (!showEnergy) return;
+
+        windTurbines.forEach((turbine) => {
+          turbine.blades.forEach((blade) => {
+            blade.rotation.z += turbine.rotationSpeed;
+          });
+        });
+      }
+
+      function animateSolarPanels() {
+        if (!showEnergy) return;
+
+        const time = Date.now() * 0.001;
+
+        solarPanels.forEach((panel) => {
+          const emissiveValue =
+            panel.baseEmissive + Math.sin(time * 0.5 + panel.phase) * 0.02;
+          panel.mesh.material.emissiveColor = new BABYLON.Color3(
+            emissiveValue,
+            emissiveValue * 2,
+            emissiveValue * 6
+          );
+        });
+      }
+
+      function animateDataNodes() {
+        if (!showData) return;
+
+        const time = Date.now() * 0.001;
+
+        dataNodes.forEach((node) => {
+          node.mesh.position.y +=
+            Math.sin(time * node.floatSpeed + node.floatOffset) * 0.02;
+        });
+      }
+
+      function toggleEnvironment(mode) {
+        isDayTime = mode === "day";
+
+        switch (mode) {
+          case "day":
+            scene.clearColor = new BABYLON.Color3(0.5, 0.7, 0.9);
+            scene.lights[0].intensity = 0.9;
+            scene.lights[1].intensity = 0.7;
+            break;
+          case "night":
+            scene.clearColor = new BABYLON.Color3(0.02, 0.03, 0.08);
+            scene.lights[0].intensity = 0.2;
+            scene.lights[1].intensity = 0.15;
+            break;
+          case "sunrise":
+            scene.clearColor = new BABYLON.Color3(0.8, 0.5, 0.3);
+            scene.lights[0].intensity = 0.6;
+            scene.lights[1].intensity = 0.5;
+            break;
+          case "rain":
+            scene.clearColor = new BABYLON.Color3(0.3, 0.35, 0.4);
+            scene.lights[0].intensity = 0.5;
+            scene.lights[1].intensity = 0.4;
+            cityData.weatherCondition = "Rainy";
+            updateWeather();
+            break;
+        }
+      }
+
+      function toggleLayer(layer) {
+        switch (layer) {
+          case "vehicles":
+            showVehicles = !showVehicles;
+            vehicles.forEach((v) => v.mesh.setEnabled(showVehicles));
+            cityData.transitActive = showVehicles ? 24 : 0;
+            break;
+          case "energy":
+            showEnergy = !showEnergy;
+            windTurbines.forEach((t) => {
+              t.base.setEnabled(showEnergy);
+              t.nacelle.setEnabled(showEnergy);
+              t.blades.forEach((b) => b.setEnabled(showEnergy));
+            });
+            solarPanels.forEach((p) => p.mesh.setEnabled(showEnergy));
+            break;
+          case "data":
+            showData = !showData;
+            dataNodes.forEach((n) => n.mesh.setEnabled(showData));
+            break;
+          case "drones":
+            showDrones = !showDrones;
+            drones.forEach((d) => {
+              d.body.setEnabled(showDrones);
+            });
+            break;
+        }
+        updateStats();
+      }
+
+      function setCameraView(view) {
+        switch (view) {
+          case "overview":
+            camera.alpha = -Math.PI / 2;
+            camera.beta = Math.PI / 4;
+            camera.radius = 80;
+            camera.target = new BABYLON.Vector3(0, 0, 0);
+            break;
+          case "street":
+            camera.alpha = -Math.PI / 3;
+            camera.beta = Math.PI / 2.5;
+            camera.radius = 30;
+            camera.target = new BABYLON.Vector3(-20, 2, 0);
+            break;
+          case "aerial":
+            camera.alpha = 0;
+            camera.beta = Math.PI / 6;
+            camera.radius = 100;
+            camera.target = new BABYLON.Vector3(0, 5, 0);
+            break;
+          case "reset":
+            camera.alpha = -Math.PI / 2;
+            camera.beta = Math.PI / 3;
+            camera.radius = 50;
+            camera.target = new BABYLON.Vector3(0, 0, 0);
+            break;
+        }
+      }
+
+      function updateStats() {
+        // Update population
+        cityData.population += Math.floor(Math.random() * 150) - 60;
+        document.getElementById("population").textContent =
+          (cityData.population / 1000000).toFixed(2) + "M";
+
+        // Update traffic
+        cityData.traffic += Math.floor(Math.random() * 8) - 4;
+        cityData.traffic = Math.max(15, Math.min(98, cityData.traffic));
+        document.getElementById("traffic").textContent = cityData.traffic + "%";
+
+        // Update energy
+        cityData.energy += Math.random() * 0.15 - 0.075;
+        cityData.energy = Math.max(3, Math.min(9, cityData.energy));
+        document.getElementById("energy").textContent =
+          cityData.energy.toFixed(2) + " GW";
+
+        // Update air quality
+        cityData.airQuality += Math.floor(Math.random() * 5) - 2;
+        cityData.airQuality = Math.max(40, Math.min(100, cityData.airQuality));
+        const airQualityText =
+          cityData.airQuality > 80
+            ? "Excellent"
+            : cityData.airQuality > 60
+            ? "Good"
+            : cityData.airQuality > 40
+            ? "Moderate"
+            : "Poor";
+        document.getElementById("airQuality").textContent = airQualityText;
+
+        // Update transit
+        document.getElementById("transit").textContent = cityData.transitActive;
+
+        // Update charts
+        updateCharts();
+      }
+
+      function updateCharts() {
+        // Update population chart
+        updateChart("popChart", cityData.chartData.population);
+
+        // Shift data and add new value
+        cityData.chartData.population.shift();
+        cityData.chartData.population.push(
+          Math.min(
+            100,
+            cityData.chartData.population[
+              cityData.chartData.population.length - 1
+            ] +
+              (Math.random() * 10 - 5)
+          )
+        );
+
+        // Update traffic chart
+        updateChart("trafficChart", cityData.chartData.traffic);
+        cityData.chartData.traffic.shift();
+        cityData.chartData.traffic.push(cityData.traffic);
+
+        // Update energy chart
+        updateChart("energyChart", cityData.chartData.energy);
+        cityData.chartData.energy.shift();
+        cityData.chartData.energy.push((cityData.energy / 9) * 100);
+
+        // Update air quality chart
+        updateChart("airChart", cityData.chartData.airQuality);
+        cityData.chartData.airQuality.shift();
+        cityData.chartData.airQuality.push(cityData.airQuality);
+      }
+
+      function updateChart(chartId, data) {
+        const chartContainer = document.getElementById(chartId);
+        chartContainer.innerHTML = "";
+
+        data.forEach((value, index) => {
+          const bar = document.createElement("div");
+          bar.className = "chart-bar";
+          bar.style.height = value + "%";
+          chartContainer.appendChild(bar);
+        });
+      }
+
+      function updateWeather() {
+        document.getElementById("weatherCondition").textContent =
+          cityData.weatherCondition;
+        document.getElementById("weatherTemp").textContent =
+          cityData.temperature + "°C";
+      }
+
+      function renderAIRecommendations() {
+        const container = document.getElementById("aiRecommendations");
+        container.innerHTML = "";
+
+        cityData.recommendations.forEach((rec, index) => {
+          const recCard = document.createElement("div");
+          recCard.className = "rec-card";
+          recCard.innerHTML = `
+          <div class="rec-header">
+            <div class="rec-title">${rec.title}</div>
+            <div class="priority-tag priority-${rec.priority}">${rec.priority}</div>
+          </div>
+          <div class="rec-description">${rec.description}</div>
+          <div class="rec-actions">
+            <button class="rec-button execute" onclick="executeAIAction(${index})">
+              ✓ Execute
+            </button>
+            <button class="rec-button postpone" onclick="postponeAIAction(${index})">
+              ⏰ Postpone
+            </button>
+          </div>
+        `;
+          container.appendChild(recCard);
+        });
+      }
+
+      function executeAIAction(index) {
+        const rec = cityData.recommendations[index];
+        showToast(`✓ Executing: ${rec.title}`, "success");
+
+        // Simulate action effects
+        setTimeout(() => {
+          if (rec.action === "deploy_transit") {
+            cityData.transitActive += 5;
+            cityData.traffic -= 12;
+          } else if (rec.action === "optimize_lights") {
+            cityData.traffic -= 8;
+          } else if (rec.action === "activate_generator") {
+            cityData.energy += 0.6;
+          }
+
+          cityData.recommendations.splice(index, 1);
+          renderAIRecommendations();
+          updateStats();
+          showToast(`✓ Action completed successfully`, "success");
+        }, 1500);
+      }
+
+      function postponeAIAction(index) {
+        const rec = cityData.recommendations[index];
+        showToast(`⏰ Postponed: ${rec.title}`, "warning");
+      }
+
+      function showToast(message, type) {
+        const existingToast = document.querySelector(".notification-toast");
+        if (existingToast) {
+          existingToast.remove();
+        }
+
+        const toast = document.createElement("div");
+        toast.className = "notification-toast";
+
+        let icon = "🤖";
+        if (type === "success") icon = "✓";
+        else if (type === "warning") icon = "⚠️";
+        else if (type === "error") icon = "⚠️";
+        else if (type === "info") icon = "📊";
+
+        toast.innerHTML = `
+        <span class="toast-icon">${icon}</span>
+        <span>${message}</span>
+      `;
+
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.animation = "toastSlideDown 0.4s ease reverse";
+          setTimeout(() => toast.remove(), 400);
+        }, 3000);
+      }
+
+      function toggleEmergencyAlert() {
+        const alert = document.getElementById("emergencyAlert");
+        const isActive = alert.classList.contains("active");
+
+        if (isActive) {
+          alert.classList.remove("active");
+        } else {
+          alert.classList.add("active");
+          setTimeout(() => {
+            alert.classList.remove("active");
+          }, 5000);
+        }
+      }
+
+      function updateTimestamp() {
+        const now = new Date();
+        const hours = String(now.getHours()).padStart(2, "0");
+        const minutes = String(now.getMinutes()).padStart(2, "0");
+        const seconds = String(now.getSeconds()).padStart(2, "0");
+        document.getElementById(
+          "timestamp"
+        ).textContent = `${hours}:${minutes}:${seconds}`;
+      }
+
+      // Event Listeners
+      document.getElementById("dayBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        toggleEnvironment("day");
+        document
+          .querySelectorAll("#dayBtn, #nightBtn, #sunriseBtn, #rainBtn")
+          .forEach((btn) => btn.classList.remove("active"));
+        e.target.classList.add("active");
+      });
+
+      document.getElementById("nightBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        toggleEnvironment("night");
+        document
+          .querySelectorAll("#dayBtn, #nightBtn, #sunriseBtn, #rainBtn")
+          .forEach((btn) => btn.classList.remove("active"));
+        e.target.classList.add("active");
+      });
+
+      document.getElementById("sunriseBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        toggleEnvironment("sunrise");
+        document
+          .querySelectorAll("#dayBtn, #nightBtn, #sunriseBtn, #rainBtn")
+          .forEach((btn) => btn.classList.remove("active"));
+        e.target.classList.add("active");
+      });
+
+      document.getElementById("rainBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        toggleEnvironment("rain");
+        document
+          .querySelectorAll("#dayBtn, #nightBtn, #sunriseBtn, #rainBtn")
+          .forEach((btn) => btn.classList.remove("active"));
+        e.target.classList.add("active");
+      });
+
+      document.getElementById("vehiclesBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        toggleLayer("vehicles");
+        e.target.classList.toggle("active");
+      });
+
+      document.getElementById("energyBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        toggleLayer("energy");
+        e.target.classList.toggle("active");
+      });
+
+      document.getElementById("dataBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        toggleLayer("data");
+        e.target.classList.toggle("active");
+      });
+
+      document.getElementById("dronesBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        toggleLayer("drones");
+        e.target.classList.toggle("active");
+      });
+
+      document.getElementById("overviewBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        setCameraView("overview");
+      });
+
+      document.getElementById("streetBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        setCameraView("street");
+      });
+
+      document.getElementById("aerialBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        setCameraView("aerial");
+      });
+
+      document
+        .getElementById("resetCameraBtn")
+        .addEventListener("click", (e) => {
+          e.preventDefault();
+          setCameraView("reset");
+        });
+
+      document.getElementById("alertBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        toggleEmergencyAlert();
+      });
+
+      document.getElementById("lockdownBtn").addEventListener("click", (e) => {
+        e.preventDefault();
+        showToast("🔒 Emergency Lockdown Protocol Initiated", "error");
+      });
+
+      // Make functions global
+      window.executeAIAction = executeAIAction;
+      window.postponeAIAction = postponeAIAction;
+
+      // Initialize
+      window.addEventListener("DOMContentLoaded", () => {
+        // Initialize SDK if available
+        if (window.elementSdk) {
+          window.elementSdk.init({
+            defaultConfig: defaultConfig,
+            onConfigChange: onConfigChange,
+            mapToCapabilities: (config) => ({
+              recolorables: [],
+              borderables: [],
+              fontEditable: undefined,
+              fontSizeable: undefined,
+            }),
+            mapToEditPanelValues: (config) =>
+              new Map([
+                ["city_title", config.city_title || defaultConfig.city_title],
+                ["info_text", config.info_text || defaultConfig.info_text],
+                ["ai_status", config.ai_status || defaultConfig.ai_status],
+                [
+                  "emergency_alert",
+                  config.emergency_alert || defaultConfig.emergency_alert,
+                ],
+              ]),
+          });
+
+          onConfigChange(window.elementSdk.config);
+        } else {
+          onConfigChange(defaultConfig);
+        }
+
+        renderAIRecommendations();
+
+        // Hide loading immediately
+        document.getElementById("loadingIndicator").style.display = "none";
+
+        // Initialize Babylon scene
+        initBabylon();
+
+        // Update timestamp every second
+        setInterval(updateTimestamp, 1000);
+        updateTimestamp();
+
+        // Update stats every 4 seconds
+        setInterval(() => {
+          updateStats();
+        }, 4000);
+
+        // Initial chart population
+        updateCharts();
+      });
+    </script>
+    <script>
+      (function () {
+        function c() {
+          var b = a.contentDocument || a.contentWindow.document;
+          if (b) {
+            var d = b.createElement("script");
+            d.innerHTML =
+              "window.__CF$cv$params={r:'9adfd73ab6a9e785',t:'MTc2NTczNzc0Mi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";
+            b.getElementsByTagName("head")[0].appendChild(d);
+          }
+        }
+        if (document.body) {
+          var a = document.createElement("iframe");
+          a.height = 1;
+          a.width = 1;
+          a.style.position = "absolute";
+          a.style.top = 0;
+          a.style.left = 0;
+          a.style.border = "none";
+          a.style.visibility = "hidden";
+          document.body.appendChild(a);
+          if ("loading" !== document.readyState) c();
+          else if (window.addEventListener)
+            document.addEventListener("DOMContentLoaded", c);
+          else {
+            var e = document.onreadystatechange || function () {};
+            document.onreadystatechange = function (b) {
+              e(b);
+              "loading" !== document.readyState &&
+                ((document.onreadystatechange = e), c());
+            };
+          }
+        }
+      })();
+    </script>
+  </body>
+</html>
